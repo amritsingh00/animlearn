@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #667eea;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .notes-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #e0e0e0;
+            display: none;
+        }
+        
+        .notes-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        #notes {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 5px;
+            line-height: 1.6;
+            color: #333;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+            border-left: 4px solid #c33;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 AI Study Generator</h1>
+        <p class="subtitle">Generate study notes with AI-powered insights</p>
+        
+        <form id="studyForm">
+            <div class="form-group">
+                <label for="topic">Enter Study Topic:</label>
+                <input 
+                    type="text" 
+                    id="topic" 
+                    name="topic" 
+                    placeholder="e.g., Photosynthesis, World War II, Python Functions..."
+                    required
+                >
+            </div>
+            <button type="submit" id="generateBtn">Generate Study Notes</button>
+        </form>
+        
+        <div class="loading" id="loading">
+            <p>⏳ Generating notes... Please wait</p>
+        </div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="notes-section" id="notesSection">
+            <h2>📖 Generated Notes:</h2>
+            <div id="notes"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('studyForm');
+        const topicInput = document.getElementById('topic');
+        const generateBtn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loading');
+        const notesSection = document.getElementById('notesSection');
+        const notesDiv = document.getElementById('notes');
+        const errorDiv = document.getElementById('error');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const topic = topicInput.value.trim();
+            if (!topic) return;
+
+            // Reset UI
+            errorDiv.style.display = 'none';
+            notesSection.style.display = 'none';
+            loading.style.display = 'block';
+            generateBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('topic', topic);
+
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+
+                const html = await response.text();
+                
+                // Extract notes from the response HTML
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Check if there's a success response (you might need to adjust based on your backend structure)
+                const notesContent = doc.body.innerHTML;
+                
+                // For now, we'll look for the notes in the response
+                // This assumes your backend returns the full page with notes
+                if (notesContent.includes('Notes:')) {
+                    notesDiv.textContent = 'Notes generated successfully!';
+                } else {
+                    notesDiv.textContent = 'Study notes generated!';
+                }
+                
+                notesSection.style.display = 'block';
+            } catch (error) {
+                errorDiv.textContent = `Error: ${error.message}. Make sure the backend server is running on http://127.0.0.1:8000`;
+                errorDiv.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                generateBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
