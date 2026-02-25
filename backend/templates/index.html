@@ -201,26 +201,16 @@
                     throw new Error(`Server error: ${response.status}`);
                 }
 
-                const html = await response.text();
+                const data = await response.json();
                 
-                // Extract notes from the response HTML
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(html, 'text/html');
-                
-                // Check if there's a success response (you might need to adjust based on your backend structure)
-                const notesContent = doc.body.innerHTML;
-                
-                // For now, we'll look for the notes in the response
-                // This assumes your backend returns the full page with notes
-                if (notesContent.includes('Notes:')) {
-                    notesDiv.textContent = 'Notes generated successfully!';
-                } else {
-                    notesDiv.textContent = 'Study notes generated!';
+                if (!data.success) {
+                    throw new Error(data.error || 'Failed to generate notes');
                 }
                 
+                notesDiv.textContent = data.notes;
                 notesSection.style.display = 'block';
             } catch (error) {
-                errorDiv.textContent = `Error: ${error.message}. Make sure the backend server is running on http://127.0.0.1:8000`;
+                errorDiv.textContent = `Error: ${error.message}. Make sure the backend server is running on http://127.0.0.1:8000 with a valid OPENAI_API_KEY in .env`;
                 errorDiv.style.display = 'block';
             } finally {
                 loading.style.display = 'none';
